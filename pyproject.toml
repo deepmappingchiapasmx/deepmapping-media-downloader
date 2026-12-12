@@ -1,0 +1,62 @@
+[build-system]
+requires = ["setuptools>=70"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "deep-media-downloader"
+version = "1.2.0"
+description = "Descargador multimedia de escritorio con análisis, cola, historial y verificación FFprobe."
+requires-python = ">=3.12,<3.13"
+license = {text = "MIT"}
+authors = [{name = "Estanyol (Deep Mapping)", email = "deepmapping.chiapas@gmail.com"}]
+readme = "README.md"
+keywords = ["yt-dlp", "ffmpeg", "downloader", "pyside6", "videomapping", "media"]
+dependencies = [
+    "PySide6==6.12.1",
+    "yt-dlp==2026.12.6",
+    "yt-dlp-ejs==0.9.0",
+    "deno==2.9.8",
+    "pycryptodomex==3.24.2",
+    "brotli==1.2.1",
+    "websockets==17.4",
+    "curl-cffi==0.17.0",
+    "requests==2.34.2",
+]
+
+[project.urls]
+Homepage = "https://github.com/deepmappingchiapasmx/deepmapping-media-downloader"
+Issues = "https://github.com/deepmappingchiapasmx/deepmapping-media-downloader/issues"
+"Deep Mapping" = "https://deepmapping-chiapas.mx"
+
+[project.scripts]
+deep-media-downloader = "deep_media_downloader.main:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+deep_media_downloader = [
+    "resources/**/*.svg",
+    "resources/**/*.png",
+    "resources/**/*.ico",
+    "resources/**/*.txt",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-ra"
+markers = [
+    "network: pruebas que requieren acceso a Internet",
+    "slow: pruebas de integración que generan medios de mayor tamaño",
+]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_return_any = true
+warn_unused_ignores = true
+disallow_any_generics = true
+check_untyped_defs = true
+ignore_missing_imports = true
+follow_imports = "normal"

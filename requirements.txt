@@ -1,0 +1,18 @@
+# Deep Media Downloader — dependencias de ejecución verificadas
+# Python 3.12 (Windows x64)
+PySide6==6.12.1
+yt-dlp==2026.12.6
+# Componentes recomendados por yt-dlp (extra "default"/"pin" de 2026.12.6)
+yt-dlp-ejs==0.9.0          # retos JavaScript de YouTube (requiere Deno)
+deno==2.9.8                # motor JavaScript; build.ps1 lo empaqueta en tools\deno
+pycryptodomex==3.24.2      # HLS cifrado con AES-128 (no DRM)
+brotli==1.2.1              # respuestas HTTP comprimidas
+websockets==17.4           # extractores que usan WebSocket
+certifi==2026.11.20
+requests==2.34.2
+urllib3==2.8.0
+charset-normalizer==3.5.3
+idna==3.20
+curl-cffi==0.17.0          # modo navegador: imita la huella TLS de Chrome (sitios con Cloudflare)
+cffi==2.1.1
+pycparser==3.12

@@ -1,0 +1,38 @@
+# Entorno y secretos
+.venv/
+.env
+*.local
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Distribución
+build/
+dist/
+installer/output/
+*.spec.bak
+
+# Medios de prueba y descargas
+tests/media/
+tests/tmp/
+downloads/
+*.part
+*.ytdl
+
+# Herramientas locales
+tools/ffmpeg/
+tools/innosetup/
+*.log
+
+# IDE / SO
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+
+# Registro de build_release.cmd
+build.log
