@@ -117,7 +117,7 @@
 | `compileall` de `src` y `tests` | Correcto |
 | `--version` en modo fuente | `1.0.0` |
 | `--self-test` en modo fuente | Correcto: PySide6/Qt, yt-dlp, FFmpeg, FFprobe, SQLite, interfaz y recursos |
-| Renderizado de las seis páginas a 1440×900 | Correcto; capturas en `assets/` |
+| Renderizado de las seis páginas a 1440×900 | Correcto; capturas en `docs/capturas/` |
 | Icono `.ico` multi-resolución | Generado con 10 resoluciones |
 | Build de PyInstaller | Carpeta portable generada |
 | Ejecución del EXE congelado | Correcto: `--self-test` con FFmpeg/FFprobe incluidos y código de salida 0 |
