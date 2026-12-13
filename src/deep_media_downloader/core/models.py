@@ -7,9 +7,10 @@ from typing import Any
 from deep_media_downloader.core.naming import sanitize_component
 
 MODES = ("video_audio", "video", "audio")
-PROFILES = ("original", "vj", "audio", "universal", "archive")
-VIDEO_CONTAINERS = ("auto", "mp4", "mkv", "webm", "mov", "avi", "ts")
-AUDIO_FORMATS = ("auto", "m4a", "aac", "opus", "wav", "flac", "mp3", "ogg")
+PROFILES = ("original", "vj", "audio", "universal", "archive", "blender", "broadcast")
+VIDEO_CONTAINERS = ("auto", "mp4", "mkv", "webm", "mov", "avi", "ts", "mxf")
+AUDIO_FORMATS = ("auto", "m4a", "aac", "opus", "wav", "flac", "mp3", "ogg", "pcm")
+IMAGE_SEQUENCE_FORMATS = ("png", "jpg", "exr", "tiff", "dpx")
 
 QUALITY_LADDER: tuple[tuple[int, str], ...] = (
     (4320, "8K"),
@@ -36,6 +37,13 @@ VIDEO_CODEC_LABELS = {
     "vp8": "VP8",
     "mpeg4": "MPEG-4",
     "mpeg2video": "MPEG-2",
+    "prores": "Apple ProRes",
+    "prores_aw": "Apple ProRes",
+    "prores_ks": "Apple ProRes",
+    "dnxhd": "Avid DNxHD",
+    "dnxhr": "Avid DNxHR",
+    "mjpeg": "Motion JPEG",
+    "mjpeg2000": "Motion JPEG 2000",
 }
 AUDIO_CODEC_LABELS = {
     "mp4a": "AAC",
@@ -50,6 +58,10 @@ AUDIO_CODEC_LABELS = {
     "pcm_s16le": "PCM 16-bit",
     "pcm_s24le": "PCM 24-bit",
     "pcm_s32le": "PCM 32-bit",
+    "pcm_f32le": "PCM 32-bit float",
+    "pcm_f64le": "PCM 64-bit float",
+    "adpcm_ms": "MS ADPCM",
+    "adpcm_ima_wav": "IMA ADPCM",
 }
 
 
@@ -516,6 +528,10 @@ class DownloadOptions:
     allow_conversion: bool = False
     filename_template: str = "{title}"
     http_headers: dict[str, str] = field(default_factory=dict)
+    image_sequence: bool = False
+    image_sequence_fps: int = 24
+    image_sequence_format: str = "png"
+    blender_ready: bool = False
 
     def __post_init__(self) -> None:
         if not isinstance(self.http_headers, dict):
@@ -528,6 +544,8 @@ class DownloadOptions:
             self.container = "auto"
         elif self.mode != "audio" and self.container not in VIDEO_CONTAINERS:
             self.container = "auto"
+        if self.image_sequence and self.mode == "audio":
+            self.image_sequence = False
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)

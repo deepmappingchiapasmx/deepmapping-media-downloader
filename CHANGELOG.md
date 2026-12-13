@@ -2,6 +2,23 @@
 
 Todas las fechas usan el formato `AAAA-MM-DD`.
 
+## [Sin publicar] — 2026-12-13
+
+Cambios del núcleo (`core/`) hechos después de la 1.2.0. **Todavía no tienen selector en la interfaz**; se usan desde el código y las opciones de descarga (`DownloadOptions`).
+
+### Añadido
+
+- **Perfil `blender`**: descarga en MOV y exporta una **secuencia de imágenes** (PNG por defecto; también JPG, EXR, TIFF o DPX) a los FPS indicados (24 por defecto) para el secuenciador de vídeo (VSE) de Blender.
+- **Perfil `broadcast`**: contenedor **MXF** (vídeo DNxHD, audio PCM de 24 bits) para entrega profesional.
+- **Sistema de complementos** (`core/plugins.py`): ganchos `post_download` que se ejecutan al terminar una descarga correcta. Incluye el complemento `blender_export` (`core/blender_export.py`), que prepara la secuencia de imágenes, el `metadata.json` y un script de Blender `import_to_blender.py` que las importa. Viene **desactivado por defecto**.
+- Reconocimiento de códecs profesionales en MOV y MXF: ProRes, DNxHD/DNxHR, Motion JPEG y PCM de 32/64 bits flotantes.
+- `FFmpegTools.finalize_image_sequence` para extraer la secuencia de imágenes con FFmpeg.
+- `installer/installer.iss` (script de Inno Setup) incluido en el repositorio.
+
+### Verificación
+
+- 122 pruebas superadas en Linux (Python 3.12) con estos cambios (sin las marcadas `network`/`slow`).
+
 ## [1.2.0] — 2026-12-08
 
 ### Añadido

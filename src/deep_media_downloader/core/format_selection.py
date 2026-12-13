@@ -17,14 +17,16 @@ from deep_media_downloader.core.models import (
 # Contenedores conservadores para copia directa de flujos.
 MP4_VIDEO = {"h264", "hevc", "av1", "mpeg4"}
 MP4_AUDIO = {"aac", "mp3", "ac3", "eac3", "alac"}
-MOV_VIDEO = {"h264", "hevc", "mpeg4", "prores"}
-MOV_AUDIO = {"aac", "mp3", "ac3", "eac3", "alac", "pcm_s16le", "pcm_s24le"}
+MOV_VIDEO = {"h264", "hevc", "mpeg4", "prores", "dnxhd", "dnxhr", "mjpeg"}
+MOV_AUDIO = {"aac", "mp3", "ac3", "eac3", "alac", "pcm_s16le", "pcm_s24le", "pcm_s32le", "pcm_f32le"}
 WEBM_VIDEO = {"vp8", "vp9", "av1"}
 WEBM_AUDIO = {"opus", "vorbis"}
 TS_VIDEO = {"h264", "hevc", "mpeg2video"}
 TS_AUDIO = {"aac", "mp2", "ac3", "eac3"}
 AVI_VIDEO = {"mpeg4"}
 AVI_AUDIO = {"mp3", "pcm_s16le"}
+MXF_VIDEO = {"mpeg2video", "dnxhd", "dnxhr", "prores", "mjpeg"}
+MXF_AUDIO = {"pcm_s16le", "pcm_s24le", "aac", "mp3", "ac3"}
 AAC_FAMILY = {"aac", "mp4a"}
 OPUS_FAMILY = {"opus"}
 VORBIS_FAMILY = {"vorbis"}
@@ -73,6 +75,10 @@ def recommended_container(video_codec: str | None, audio_codec: str | None, mode
             return "webm"
         if video in {"h264", "hevc", "av1", "mpeg4"}:
             return "mp4"
+        if video in {"prores", "dnxhd", "dnxhr"}:
+            return "mov"
+        if video in {"mjpeg"}:
+            return "mov"
         return "mkv"
     if video in {"vp8", "vp9"} and audio in WEBM_AUDIO:
         return "webm"
@@ -80,6 +86,10 @@ def recommended_container(video_codec: str | None, audio_codec: str | None, mode
         return "mp4"
     if video in {"av1"} and audio in WEBM_AUDIO:
         return "webm"
+    if video in {"prores", "dnxhd", "dnxhr"} and audio in {"pcm_s16le", "pcm_s24le", "aac"}:
+        return "mov"
+    if video in MXF_VIDEO and audio in MXF_AUDIO:
+        return "mxf"
     return "mkv"
 
 
@@ -113,6 +123,10 @@ def container_compatible(mode: str, container: str, video_codec: str | None, aud
         return video in (MP4_VIDEO if container == "mp4" else MOV_VIDEO) and audio in (
             MP4_AUDIO if container == "mp4" else MOV_AUDIO
         )
+    if container == "mxf":
+        if mode == "video":
+            return video in MXF_VIDEO
+        return video in MXF_VIDEO and audio in MXF_AUDIO
     if container == "webm":
         if mode == "video":
             return video in WEBM_VIDEO
@@ -398,6 +412,31 @@ def default_profile_options(profile: str) -> dict[str, object]:
             "embed_thumbnail": True,
             "allow_conversion": False,
         }
+    if profile == "blender":
+        return {
+            "mode": "video_audio",
+            "container": "mov",
+            "download_subtitles": False,
+            "write_metadata_json": True,
+            "embed_metadata": True,
+            "embed_thumbnail": False,
+            "allow_conversion": True,
+            "image_sequence": True,
+            "image_sequence_fps": 24,
+            "image_sequence_format": "png",
+            "blender_ready": True,
+        }
+    if profile == "broadcast":
+        return {
+            "mode": "video_audio",
+            "container": "mxf",
+            "download_subtitles": False,
+            "write_metadata_json": True,
+            "embed_metadata": True,
+            "embed_thumbnail": False,
+            "allow_conversion": True,
+            "blender_ready": False,
+        }
     return {
         "mode": "video_audio",
         "container": "auto",
@@ -409,4 +448,6 @@ def default_profile_options(profile: str) -> dict[str, object]:
 
 
 def valid_formats_for_mode(mode: str) -> tuple[str, ...]:
-    return AUDIO_FORMATS if mode == "audio" else VIDEO_CONTAINERS
+    if mode == "audio":
+        return AUDIO_FORMATS
+    return VIDEO_CONTAINERS

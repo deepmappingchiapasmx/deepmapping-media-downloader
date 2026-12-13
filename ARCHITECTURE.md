@@ -45,6 +45,7 @@ Deep Media Downloader separa la lógica de negocio (Qt-free) de la interfaz Qt. 
 | `core/integrity.py` | Verificación de pistas, duración, resolución, hash y JSON técnico. |
 | `core/database.py` | SQLite: trabajos, historial, cola, caché de biblioteca. |
 | `core/queue_manager.py` | Hilos Qt, concurrencia, progreso, cancelación, reanudación y cierre. |
+| `core/plugins.py`, `core/blender_export.py` | Complementos `post_download` y exportación de secuencia de imágenes para Blender (desactivado por defecto). |
 | `core/library.py` | Escaneo local, FFprobe y caché por ruta/tamaño/mtime. |
 | `core/dependencies.py` | Diagnóstico, versiones, espacio y comprobación de actualizaciones. |
 | `core/i18n.py` | Traducciones de la interfaz (`es`, `en`). |

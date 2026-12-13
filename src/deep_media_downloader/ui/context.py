@@ -12,6 +12,7 @@ from deep_media_downloader.core.i18n import set_language
 from deep_media_downloader.core.library import LibraryService
 from deep_media_downloader.core.media_analyzer import MediaAnalyzer, ThumbnailCache
 from deep_media_downloader.core.paths import AppPaths
+from deep_media_downloader.core.plugins import PluginManager
 from deep_media_downloader.core.queue_manager import QueueManager
 
 
@@ -36,12 +37,15 @@ class AppContext:
             engine=engine_from(paths, settings_store.settings),
         )
         self.library = LibraryService(database, self.tools)
+        self.plugins = PluginManager()
+        self.plugins.load_builtin()
         self.queue = QueueManager(
             database=database,
             paths=paths,
             settings=settings_store.settings,
             tools=self.tools,
             analyzer=self.analyzer,
+            plugins=self.plugins,
         )
         self.dependencies = DependencyService(
             paths, self.tools, settings_store.settings, engine_updater=self.engine_updater

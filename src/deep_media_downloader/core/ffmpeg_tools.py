@@ -468,6 +468,8 @@ class FFmpegTools:
             return ["-c:v:0", "libvpx-vp9", "-crf", "30", "-b:v", "0", "-row-mt", "1"]
         if container == "avi":
             return ["-c:v:0", "mpeg4", "-q:v", "3", "-pix_fmt", "yuv420p"]
+        if container == "mxf":
+            return ["-c:v:0", "dnxhd", "-b:v", "185M", "-pix_fmt", "yuv422p"]
         return ["-c:v:0", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p"]
 
     def _audio_codec_args(self, container: str) -> list[str]:
@@ -480,6 +482,8 @@ class FFmpegTools:
         if container == "flac":
             return ["-c:a:0", "flac", "-compression_level", "5"]
         if container == "wav":
+            return ["-c:a:0", "pcm_s24le"]
+        if container == "mxf":
             return ["-c:a:0", "pcm_s24le"]
         return ["-c:a:0", "aac", "-b:a", "256k"]
 
@@ -755,3 +759,63 @@ class FFmpegTools:
         if mode == "audio" and probe.has_video:
             raise IntegrityError("El archivo de solo audio contiene vídeo.")
         return probe
+
+    def finalize_image_sequence(
+        self,
+        input_path: Path,
+        *,
+        output_dir: Path,
+        base_name: str,
+        fps: int = 24,
+        fmt: str = "png",
+        cancel_event: threading.Event | None = None,
+        progress_cb: ProgressCallback | None = None,
+    ) -> dict[str, Any]:
+        """Extrae una secuencia de imágenes desde un video para Blender VSE.
+
+        Devuelve un dict con la carpeta de la secuencia, el patrón de nombres,
+        el número de frames y el FPS.
+        """
+        self.require()
+        if fmt not in {"png", "jpg", "exr", "tiff", "dpx"}:
+            fmt = "png"
+
+        seq_dir = output_dir / f"{base_name}_sequence"
+        seq_dir.mkdir(parents=True, exist_ok=True)
+        pattern = str(seq_dir / f"frame_%06d.{fmt}")
+
+        source_probe = self.probe(input_path, timeout=120, cancel_event=cancel_event)
+        total_duration = source_probe.duration or 0
+
+        command = [
+            str(self.ffmpeg),
+            "-hide_banner",
+            "-nostdin",
+            "-y",
+            "-i", str(input_path),
+            "-vf", f"fps={fps}",
+            "-start_number", "0",
+            pattern,
+        ]
+
+        self._run_ffmpeg(
+            command,
+            cancel_event=cancel_event,
+            progress_cb=progress_cb,
+            total_duration=total_duration,
+            timeout=300,
+        )
+
+        frames = sorted(seq_dir.iterdir())
+        if not frames:
+            raise IntegrityError("FFmpeg no generó frames de imagen.")
+
+        return {
+            "sequence_dir": seq_dir,
+            "pattern": f"frame_%06d.{fmt}",
+            "fps": fps,
+            "frame_count": len(frames),
+            "source": input_path,
+            "duration": source_probe.duration,
+            "resolution": source_probe.resolution,
+        }

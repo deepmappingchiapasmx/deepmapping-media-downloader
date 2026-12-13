@@ -65,6 +65,8 @@ Muestra, cuando el origen lo permite:
 | **UNIVERSAL MP4** | Compartir o editar | MP4; permite conversión si el códec no es compatible. |
 | **ARCHIVO DIGITAL** | Preservación | Metadatos, subtítulos y capítulos; contenedor de archivo. |
 
+> **Novedad en el código (13 de diciembre de 2026):** el núcleo ya admite los perfiles `blender` (exporta una secuencia de imágenes para el secuenciador de Blender) y `broadcast` (MXF) y un sistema de complementos. Todavía no aparecen en el selector de perfiles de la interfaz; consulta el [CHANGELOG](CHANGELOG.md).
+
 ### 2.4 Modo
 
 - **Vídeo + audio**: mejor vídeo y mejor audio, unidos sin pérdida cuando sea posible.

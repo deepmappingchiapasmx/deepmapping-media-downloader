@@ -41,6 +41,7 @@ Aplicación de escritorio para Windows 11 que analiza, descarga, remultiplexa y 
 - Soporte de HLS y DASH sin DRM.
 - Modos **Vídeo + audio**, **Solo vídeo** y **Solo audio**.
 - Perfiles de producción: **ORIGINAL MASTER**, **VIDEOMAPPING/VJ**, **AUDIO PRODUCTION**, **UNIVERSAL MP4** y **ARCHIVO DIGITAL**.
+- *En el código, aún sin selector en la interfaz* (13 de diciembre de 2026): perfiles `blender` (secuencia de imágenes para el secuenciador de Blender) y `broadcast` (MXF), y un sistema de complementos con el complemento `blender_export` (desactivado por defecto). Detalle en el [CHANGELOG](CHANGELOG.md).
 - Sin recodificación salvo que el contenedor elegido no admita los códecs originales y el usuario lo autorice.
 - Conservación de códecs, HDR, FPS, metadatos, capítulos, miniaturas y nombres Unicode.
 - Nombres seguros para Windows, sin sobrescritura y con sufijos `(1)`, `(2)`…

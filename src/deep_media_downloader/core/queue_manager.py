@@ -35,6 +35,7 @@ from deep_media_downloader.core.integrity import (
 from deep_media_downloader.core.logging_setup import get_logger
 from deep_media_downloader.core.models import DownloadOptions, MediaInfo  # noqa: F401
 from deep_media_downloader.core.naming import build_basename
+from deep_media_downloader.core.plugins import PluginManager
 from deep_media_downloader.core.security import redact_url
 
 logger = get_logger("queue")
@@ -67,6 +68,7 @@ class JobThread(QThread):
         shutdown_event: threading.Event,
         analyzer=None,
         engine: EngineSettings | None = None,
+        plugins: PluginManager | None = None,
         parent: QObject | None = None,
     ):
         super().__init__(parent)
@@ -78,6 +80,7 @@ class JobThread(QThread):
         self.settings = settings
         self.tools = tools
         self.shutdown_event = shutdown_event
+        self.plugins = plugins
         self.cancel_event = threading.Event()
         self.pause_event = threading.Event()
         self._last_db_update = 0.0
@@ -162,6 +165,39 @@ class JobThread(QThread):
             }
         )
 
+    def _run_plugins(
+        self,
+        *,
+        job_id: str,
+        output_path: Path,
+        media: MediaInfo,
+        options: DownloadOptions,
+        result: Any,
+    ) -> None:
+        """Ejecuta los complementos habilitados después de una descarga exitosa."""
+        if self.plugins is None:
+            return
+        settings = self.settings.to_dict() if hasattr(self.settings, "to_dict") else {}
+        self.plugins.run_post_download(
+            output_path=output_path,
+            job_id=job_id,
+            title=media.title,
+            platform=media.platform,
+            mode=options.mode,
+            container=options.container,
+            metadata={
+                "title": media.title,
+                "author": media.author,
+                "date": media.date_label,
+                "description": media.description,
+                "platform": media.platform,
+                "url": media.webpage_url or media.url,
+                "duration": media.duration,
+                "formats": [f.to_dict() for f in media.formats],
+            },
+            settings=settings,
+        )
+
     def run(self) -> None:  # noqa: C901 - orquestación explícita del trabajo
         job = self.job
         status = "failed"
@@ -242,6 +278,63 @@ class JobThread(QThread):
                 if options.embed_thumbnail and media.thumbnail_path
                 else None
             )
+
+            # --- Perfil Blender: exportar a secuencia de imágenes ---
+            if getattr(options, "image_sequence", False):
+                seq_result = self.tools.finalize_image_sequence(
+                    source_path,
+                    output_dir=output_dir,
+                    base_name=base_name,
+                    fps=int(getattr(options, "image_sequence_fps", 24) or 24),
+                    fmt=str(getattr(options, "image_sequence_format", "png") or "png"),
+                    cancel_event=self.cancel_event,
+                    progress_cb=self._processing_progress,
+                )
+                self._emit_progress(
+                    {
+                        "phase": "completed",
+                        "fraction": 1.0,
+                        "downloaded_bytes": seq_result.get("frame_count", 0),
+                        "total_bytes": seq_result.get("frame_count", 0),
+                        "message": f"Secuencia para Blender: {seq_result.get('frame_count', 0)} frames",
+                    },
+                    force_db=True,
+                )
+                size = sum(f.stat().st_size for f in seq_result["sequence_dir"].iterdir() if f.is_file())
+                file_path = str(seq_result["sequence_dir"])
+                status = "completed"
+                self.database.update_job(
+                    job.id,
+                    status="completed",
+                    progress=100.0,
+                    speed=None,
+                    eta=0,
+                    downloaded_bytes=size,
+                    total_bytes=size,
+                    file_path=file_path,
+                    error="",
+                    finished_at=utc_now(),
+                )
+                self.progress_changed.emit(
+                    job.id,
+                    {
+                        "phase": "completed",
+                        "fraction": 1.0,
+                        "downloaded_bytes": size,
+                        "total_bytes": size,
+                        "message": "Completado y verificado",
+                    },
+                )
+                # Ejecutar complementos post-descarga
+                self._run_plugins(
+                    job_id=job.id,
+                    output_path=Path(file_path),
+                    media=media,
+                    options=options,
+                    result=result,
+                )
+                return
+
             final = self.tools.finalize(
                 source_path,
                 output_dir=output_dir,
@@ -328,6 +421,14 @@ class JobThread(QThread):
                     "message": "Completado y verificado",
                 },
             )
+            # Ejecutar complementos post-descarga (p. ej. exportación a Blender)
+            self._run_plugins(
+                job_id=job.id,
+                output_path=final.output_path,
+                media=media,
+                options=options,
+                result=result,
+            )
         except DownloadCancelled as exc:
             if self.shutdown_event.is_set():
                 status = "paused"
@@ -381,6 +482,7 @@ class QueueManager(QObject):
         settings: Settings,
         tools: FFmpegTools,
         analyzer=None,
+        plugins: PluginManager | None = None,
         parent: QObject | None = None,
     ):
         super().__init__(parent)
@@ -389,6 +491,7 @@ class QueueManager(QObject):
         self.settings = settings
         self.tools = tools
         self.analyzer = analyzer
+        self.plugins = plugins
         self.max_concurrent = settings.max_concurrent
         self._threads: dict[str, JobThread] = {}
         self._active: set[str] = set()
@@ -533,6 +636,7 @@ class QueueManager(QObject):
             shutdown_event=self._shutdown_event,
             analyzer=self.analyzer,
             engine=engine_from(self.paths, self.settings),
+            plugins=self.plugins,
             parent=self,
         )
         thread.job_updated.connect(lambda _id: self.queue_changed.emit())
