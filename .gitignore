@@ -25,6 +25,7 @@ downloads/
 
 # Herramientas locales
 tools/ffmpeg/
+tools/deno/
 tools/innosetup/
 *.log
 
