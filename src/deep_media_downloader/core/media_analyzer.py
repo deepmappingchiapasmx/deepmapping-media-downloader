@@ -4,7 +4,7 @@ import hashlib
 import mimetypes
 import re
 from pathlib import Path
-from typing import Callable
+from typing import Any, Callable
 from urllib.parse import unquote, urlsplit
 
 import requests
@@ -312,7 +312,7 @@ class MediaAnalyzer:
             entries=entries,
         )
 
-    def analyze_media(self, url: str, **kwargs) -> MediaInfo:
+    def analyze_media(self, url: str, **kwargs: Any) -> MediaInfo:
         """Igual que :meth:`analyze` pero exige un contenido individual."""
         result = self.analyze(url, allow_playlist=False, **kwargs)
         if not isinstance(result, MediaInfo):  # pragma: no cover - defensivo
@@ -478,7 +478,7 @@ class MediaAnalyzer:
         )
 
     @staticmethod
-    def _playlist_info(url: str, info: dict, limit: int = 5000) -> PlaylistInfo:
+    def _playlist_info(url: str, info: dict[str, Any], limit: int = 5000) -> PlaylistInfo:
         return PlaylistInfo(
             url=url,
             title=str(info.get("title") or info.get("id") or ""),
@@ -663,7 +663,7 @@ class MediaAnalyzer:
         return media
 
 
-def _entry_url(entry: dict) -> str:
+def _entry_url(entry: dict[str, Any]) -> str:
     for key in ("webpage_url", "original_url", "url"):
         value = entry.get(key)
         if isinstance(value, str) and value.lower().startswith(("http://", "https://")):
@@ -671,7 +671,7 @@ def _entry_url(entry: dict) -> str:
     return ""
 
 
-def _playlist_entries(info: dict, *, limit: int = 5000) -> list[PlaylistEntry]:
+def _playlist_entries(info: dict[str, Any], *, limit: int = 5000) -> list[PlaylistEntry]:
     entries: list[PlaylistEntry] = []
     for raw in info.get("entries") or []:
         if not isinstance(raw, dict):

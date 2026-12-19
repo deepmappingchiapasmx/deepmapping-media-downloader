@@ -3,9 +3,10 @@ from __future__ import annotations
 import os
 import subprocess
 from pathlib import Path
+from typing import Any
 
 from PySide6.QtCore import QTimer, QUrl, Qt, Signal
-from PySide6.QtGui import QDesktopServices
+from PySide6.QtGui import QDesktopServices, QIcon
 from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
@@ -22,6 +23,7 @@ from deep_media_downloader.core.format_selection import quality_label
 from deep_media_downloader.core.i18n import tr
 from deep_media_downloader.core.models import human_duration, human_size
 from deep_media_downloader.ui import theme
+from deep_media_downloader.ui.context import AppContext
 from deep_media_downloader.ui.widgets import (
     Badge,
     Caption,
@@ -161,7 +163,7 @@ class QueueRow(QFrame):
         elif status == "paused":
             self.phase_label.setText("Puedes reanudar la descarga")
 
-    def update_progress(self, data: dict) -> None:
+    def update_progress(self, data: dict[str, Any]) -> None:
         fraction = data.get("fraction")
         if fraction is None:
             self.progress.setRange(0, 0)
@@ -194,14 +196,14 @@ class QueueRow(QFrame):
             self.status_badge.set_kind("cyan", "Analizando")
 
 
-def _icon(name: str):
+def _icon(name: str) -> QIcon:
     from deep_media_downloader.ui import icons
 
     return icons.icon(name, 18, theme.TEXT)
 
 
 class QueuePage(QWidget):
-    def __init__(self, context, parent: QWidget | None = None):
+    def __init__(self, context: AppContext, parent: QWidget | None = None):
         super().__init__(parent)
         self.context = context
         self.rows: dict[str, QueueRow] = {}
@@ -274,9 +276,9 @@ class QueuePage(QWidget):
         self.notice.setVisible(False)
         outer.addWidget(self.notice)
 
-        self.scroll = QScrollArea()
-        self.scroll.setWidgetResizable(True)
-        self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.scroll_area = QScrollArea()
+        self.scroll_area.setWidgetResizable(True)
+        self.scroll_area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.container = QWidget()
         self.container.setObjectName("Page")
         self.rows_layout = QVBoxLayout(self.container)
@@ -289,8 +291,8 @@ class QueuePage(QWidget):
         )
         self.rows_layout.addWidget(self.empty)
         self.rows_layout.addStretch(1)
-        self.scroll.setWidget(self.container)
-        outer.addWidget(self.scroll, 1)
+        self.scroll_area.setWidget(self.container)
+        outer.addWidget(self.scroll_area, 1)
 
     def _pause_all(self) -> None:
         self.context.queue.pause_all()

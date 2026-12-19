@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import os
 import re
+import threading
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -16,6 +17,7 @@ from deep_media_downloader.core.errors import (
     friendly_error,
 )
 from deep_media_downloader.core.ffmpeg_tools import FFmpegTools
+from deep_media_downloader.core.format_selection import TrackSelection
 from deep_media_downloader.core.logging_setup import get_logger
 from deep_media_downloader.core.engine import BROWSER_USER_AGENT, EngineSettings
 from deep_media_downloader.core.models import DownloadOptions, MediaInfo, human_size
@@ -45,7 +47,7 @@ class TokenBucketRateLimiter:
         self.tokens = 0.0
         self._last = time.monotonic()
 
-    def wait(self, bytes_count: int, cancel_event) -> bool:
+    def wait(self, bytes_count: int, cancel_event: threading.Event) -> bool:
         """Espera si no hay suficientes tokens para ``bytes_count``.
 
         Devuelve ``True`` si se solicitó cancelación durante la espera.
@@ -114,7 +116,7 @@ class DirectDownloader:
         *,
         staging_dir: Path,
         staging_stem: str,
-        cancel_event,
+        cancel_event: threading.Event,
         progress_cb: ProgressCallback | None,
         log_cb: LogCallback | None = None,
     ) -> DownloadResult:
@@ -177,7 +179,7 @@ class DirectDownloader:
         target: Path,
         part: Path,
         expected: int | None,
-        cancel_event,
+        cancel_event: threading.Event,
         progress_cb: ProgressCallback | None,
     ) -> DownloadResult:
         existing = part.stat().st_size if part.exists() else 0
@@ -231,7 +233,7 @@ class DirectDownloader:
                 mode = "wb"
             else:
                 mode = "ab" if existing else "wb"
-            total: int | None = None
+            total = None
             content_range = response.headers.get("Content-Range", "")
             if content_range:
                 match = re.search(r"/(\d+)\s*$", content_range)
@@ -330,11 +332,11 @@ class YtDlpDownloader:
         self,
         media: MediaInfo,
         options: DownloadOptions,
-        selection,
+        selection: TrackSelection,
         *,
         staging_dir: Path,
         staging_stem: str,
-        cancel_event,
+        cancel_event: threading.Event,
         progress_cb: ProgressCallback | None,
         log_cb: LogCallback | None = None,
     ) -> DownloadResult:
@@ -492,12 +494,12 @@ class YtDlpDownloader:
             raise DownloadError(info.message) from exc
         if cancel_event.is_set():
             raise DownloadCancelled()
-        for candidate in staging_dir.iterdir():
-            if not candidate.is_file():
+        for found_path in staging_dir.iterdir():
+            if not found_path.is_file():
                 continue
-            suffix = candidate.suffix.lower().lstrip(".")
-            if suffix in MEDIA_EXTENSIONS and not candidate.name.endswith(".part"):
-                downloaded_paths.add(candidate)
+            suffix = found_path.suffix.lower().lstrip(".")
+            if suffix in MEDIA_EXTENSIONS and not found_path.name.endswith(".part"):
+                downloaded_paths.add(found_path)
         sidecars = sorted(
             [item for item in staging_dir.iterdir() if item.is_file() and item.suffix.lower().lstrip(".") in SUBTITLE_EXTENSIONS]
         )

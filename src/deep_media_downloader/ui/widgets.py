@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from PySide6.QtCore import QSize, Qt, Signal
-from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath, QPixmap
+from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath, QPaintEvent, QPixmap
 from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
@@ -138,9 +138,9 @@ class EmptyState(QWidget):
         layout.addWidget(icon_label, alignment=Qt.AlignmentFlag.AlignCenter)
         layout.addWidget(self.title)
         layout.addWidget(self.body)
-        self.actions = QHBoxLayout()
-        self.actions.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        layout.addLayout(self.actions)
+        self.actions_layout = QHBoxLayout()
+        self.actions_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        layout.addLayout(self.actions_layout)
 
 
 class NoticeBox(QFrame):
@@ -198,7 +198,7 @@ class ThumbnailView(QWidget):
         self._pixmap = None
         self.update()
 
-    def paintEvent(self, event) -> None:
+    def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
         rect = self.rect().adjusted(1, 1, -1, -1)

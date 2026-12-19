@@ -20,6 +20,7 @@ from PySide6.QtWidgets import (
 from deep_media_downloader.core.config import Settings
 from deep_media_downloader.core.i18n import tr
 from deep_media_downloader.core.naming import FilenameError, validate_template
+from deep_media_downloader.ui.context import AppContext
 from deep_media_downloader.ui.widgets import (
     Caption,
     Card,
@@ -32,7 +33,7 @@ from deep_media_downloader.ui.widgets import (
 class SettingsPage(QWidget):
     settings_saved = Signal()
 
-    def __init__(self, context, parent: QWidget | None = None):
+    def __init__(self, context: AppContext, parent: QWidget | None = None):
         super().__init__(parent)
         self.context = context
         self.setObjectName("Page")

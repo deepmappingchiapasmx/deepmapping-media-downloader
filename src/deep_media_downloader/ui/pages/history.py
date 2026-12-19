@@ -25,6 +25,7 @@ from deep_media_downloader.core.format_selection import quality_label
 from deep_media_downloader.core.i18n import tr
 from deep_media_downloader.core.models import human_size
 from deep_media_downloader.ui import theme
+from deep_media_downloader.ui.context import AppContext
 from deep_media_downloader.ui.widgets import (
     Badge,
     Caption,
@@ -46,7 +47,7 @@ def _date_label(value: str) -> str:
 
 
 class HistoryPage(QWidget):
-    def __init__(self, context, parent: QWidget | None = None):
+    def __init__(self, context: AppContext, parent: QWidget | None = None):
         super().__init__(parent)
         self.context = context
         self.jobs: list[Job] = []

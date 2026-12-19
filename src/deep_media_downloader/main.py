@@ -8,6 +8,7 @@ import traceback
 from pathlib import Path
 
 from PySide6.QtCore import QTimer
+from PySide6.QtNetwork import QLocalServer
 from PySide6.QtWidgets import QApplication, QMessageBox
 
 from deep_media_downloader import APP_DISPLAY_NAME, APP_ID, __version__
@@ -34,15 +35,18 @@ def _ensure_console() -> bool:
         return True
     if os.name != "nt":
         return False
+    windll = getattr(ctypes, "windll", None)
+    if windll is None:
+        return False
     attached = False
     try:
-        attached = bool(ctypes.windll.kernel32.AttachConsole(-1))
+        attached = bool(windll.kernel32.AttachConsole(-1))
     except Exception:
         attached = False
     if attached:
         encoding = "utf-8"
         try:
-            codepage = int(ctypes.windll.kernel32.GetConsoleOutputCP())
+            codepage = int(windll.kernel32.GetConsoleOutputCP())
             if codepage:
                 encoding = f"cp{codepage}"
         except Exception:
@@ -64,8 +68,11 @@ def _ensure_console() -> bool:
 def _set_app_id() -> None:
     if os.name != "nt":
         return
+    windll = getattr(ctypes, "windll", None)
+    if windll is None:
+        return
     try:
-        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(APP_ID)
+        windll.shell32.SetCurrentProcessExplicitAppUserModelID(APP_ID)
     except Exception:
         pass
 
@@ -97,9 +104,7 @@ def _forward_to_running_instance(key: str, urls: list[str]) -> bool:
     return True
 
 
-def _listen_for_instances(key: str, window: "MainWindow"):
-    from PySide6.QtNetwork import QLocalServer
-
+def _listen_for_instances(key: str, window: MainWindow) -> QLocalServer | None:
     QLocalServer.removeServer(key)
     server = QLocalServer(window)
     if not server.listen(key):
@@ -112,7 +117,7 @@ def _listen_for_instances(key: str, window: "MainWindow"):
             return
 
         def read() -> None:
-            data = bytes(connection.readAll()).decode("utf-8", errors="replace")
+            data = bytes(connection.readAll().data()).decode("utf-8", errors="replace")
             text = "" if data == "\u0000show" else data
             window.receive_urls(text)
 

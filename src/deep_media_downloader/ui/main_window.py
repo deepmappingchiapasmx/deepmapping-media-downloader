@@ -3,7 +3,8 @@ from __future__ import annotations
 from pathlib import Path
 
 from PySide6.QtCore import QSize, Qt, QTimer, Signal
-from PySide6.QtGui import QAction, QCloseEvent, QDesktopServices, QGuiApplication, QKeySequence, QResizeEvent, QShortcut
+from PySide6.QtGui import QAction, QCloseEvent, QDesktopServices, QDragEnterEvent, QDropEvent, QGuiApplication, QKeySequence, QResizeEvent, QShortcut
+from PySide6.QtNetwork import QLocalServer
 from PySide6.QtWidgets import (
     QApplication,
     QFrame,
@@ -96,6 +97,7 @@ class MainWindow(QMainWindow):
         super().__init__()
         self.context = context
         self._closing = False
+        self._instance_server: QLocalServer | None = None
         self.setWindowTitle(f"{APP_DISPLAY_NAME} {__version__}")
         self.setWindowIcon(icons.app_icon())
         self.setMinimumSize(1180, 760)
@@ -333,7 +335,11 @@ class MainWindow(QMainWindow):
         paste_action = QAction("Descargar enlace del portapapeles", self)
         paste_action.triggered.connect(self._download_from_clipboard)
         queue_action = QAction("Ver cola", self)
-        queue_action.triggered.connect(lambda: (self.bring_to_front(), self.show_page("queue")))
+        def _show_queue() -> None:
+            self.bring_to_front()
+            self.show_page("queue")
+
+        queue_action.triggered.connect(_show_queue)
         quit_action = QAction("Salir", self)
         quit_action.triggered.connect(self.close)
         for action in (show_action, paste_action, queue_action):
@@ -350,7 +356,7 @@ class MainWindow(QMainWindow):
         tray.show()
         self.tray = tray
 
-    def _tray_message(self, title: str, body: str, icon) -> None:
+    def _tray_message(self, title: str, body: str, icon: QSystemTrayIcon.MessageIcon) -> None:
         if self.tray is None or not self.context.settings.tray_notifications:
             return
         if self.isActiveWindow():
@@ -408,11 +414,11 @@ class MainWindow(QMainWindow):
         self.notify("Enlace detectado en el portapapeles.", "info")
         self.new_page.receive_text("\n".join(urls))
 
-    def dragEnterEvent(self, event) -> None:  # noqa: N802 - API Qt
+    def dragEnterEvent(self, event: QDragEnterEvent) -> None:  # noqa: N802 - API Qt
         if event.mimeData().hasUrls() or event.mimeData().hasText():
             event.acceptProposedAction()
 
-    def dropEvent(self, event) -> None:  # noqa: N802 - API Qt
+    def dropEvent(self, event: QDropEvent) -> None:  # noqa: N802 - API Qt
         self.show_page("new")
         self.new_page.dropEvent(event)
 
@@ -467,7 +473,7 @@ class MainWindow(QMainWindow):
         )
         self.library_page.shutdown()
         self.system_page.shutdown()
-        if getattr(self, "tray", None) is not None:
+        if self.tray is not None:
             self.tray.hide()
         self.context.shutdown()
         event.accept()

@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from PySide6.QtCore import QThread, Qt, Signal
-from PySide6.QtGui import QGuiApplication
+from PySide6.QtGui import QDragEnterEvent, QDropEvent, QGuiApplication
 from PySide6.QtWidgets import (
     QButtonGroup,
     QCheckBox,
@@ -41,8 +41,10 @@ from deep_media_downloader.core.models import (
     human_duration,
     human_size,
 )
+from deep_media_downloader.core.media_analyzer import MediaAnalyzer
 from deep_media_downloader.core.security import extract_urls
 from deep_media_downloader.ui import icons, theme
+from deep_media_downloader.ui.context import AppContext
 from deep_media_downloader.ui.dialogs import BatchUrlDialog, PlaylistDialog
 from deep_media_downloader.ui.widgets import (
     Badge,
@@ -62,7 +64,7 @@ class AnalyzeThread(QThread):
     failed = Signal(str)
     progress = Signal(str)
 
-    def __init__(self, analyzer, url: str, parent=None, *, playlist_limit: int = 500):
+    def __init__(self, analyzer: MediaAnalyzer, url: str, parent: QWidget | None = None, *, playlist_limit: int = 500):
         super().__init__(parent)
         self.analyzer = analyzer
         self.url = url
@@ -135,7 +137,7 @@ class NewDownloadPage(QWidget):
     open_queue = Signal()
     notify = Signal(str, str)
 
-    def __init__(self, context, parent: QWidget | None = None):
+    def __init__(self, context: AppContext, parent: QWidget | None = None):
         super().__init__(parent)
         self.context = context
         self.current_media: MediaInfo | None = None
@@ -447,7 +449,7 @@ class NewDownloadPage(QWidget):
             return
         if len(urls) > 1:
             mode, container = self._current_mode_and_container()
-            self.enqueue_urls([(url, url) for url in urls], mode=mode, quality="auto", container="auto")
+            self.enqueue_urls([(url, url, {}) for url in urls], mode=mode, quality="auto", container="auto")
             return
         self.url_edit.setText(urls[0])
         self._auto_enqueue = True
@@ -471,12 +473,12 @@ class NewDownloadPage(QWidget):
         return True
 
     # ---------------------------------------------------------- drag & drop
-    def dragEnterEvent(self, event) -> None:  # noqa: N802 - API Qt
+    def dragEnterEvent(self, event: QDragEnterEvent) -> None:  # noqa: N802 - API Qt
         mime = event.mimeData()
         if mime.hasUrls() or mime.hasText():
             event.acceptProposedAction()
 
-    def dropEvent(self, event) -> None:  # noqa: N802 - API Qt
+    def dropEvent(self, event: QDropEvent) -> None:  # noqa: N802 - API Qt
         mime = event.mimeData()
         parts = [url.toString() for url in mime.urls() if url.scheme() in {"http", "https"}]
         if mime.hasText():
@@ -813,9 +815,9 @@ class NewDownloadPage(QWidget):
         )
 
     def enqueue_urls(
-        self, items: list[tuple], *, mode: str, quality: str, container: str, platform: str = ""
+        self, items: list[tuple[str, str, dict[str, str]]], *, mode: str, quality: str, container: str, platform: str = ""
     ) -> int:
-        """Encola ``(url, título[, cabeceras])`` sin analizarlos aún. Devuelve cuántos se añadieron."""
+        """Encola ``(url, título, cabeceras)`` sin analizarlos aún. Devuelve cuántos se añadieron."""
         options = self._batch_options(mode, quality, container)
         if options is None:
             return 0
@@ -850,7 +852,7 @@ class NewDownloadPage(QWidget):
         urls = dialog.urls()
         if urls:
             self.enqueue_urls(
-                [(url, url) for url in urls],
+                [(url, url, {}) for url in urls],
                 mode=dialog.options.mode,
                 quality=dialog.options.quality,
                 container=dialog.options.container,

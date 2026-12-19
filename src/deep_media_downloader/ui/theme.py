@@ -536,11 +536,14 @@ def apply_theme(app: QApplication) -> None:
 def set_dark_title_bar(widget: QWidget) -> None:
     if os.name != "nt":
         return
+    windll = getattr(ctypes, "windll", None)
+    if windll is None:
+        return
     try:
         hwnd = int(widget.winId())
         enabled = ctypes.c_int(1)
         for attribute in (20, 19):
-            result = ctypes.windll.dwmapi.DwmSetWindowAttribute(
+            result = windll.dwmapi.DwmSetWindowAttribute(
                 hwnd, attribute, ctypes.byref(enabled), ctypes.sizeof(enabled)
             )
             if result == 0:

@@ -23,9 +23,11 @@ import shutil
 import sys
 import threading
 import zipfile
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable
+from types import ModuleType
+from typing import Any, Callable
 
 import requests
 
@@ -83,7 +85,12 @@ class _OverrideFinder(importlib.abc.MetaPathFinder):
     def __init__(self, root: Path):
         self.root = root
 
-    def find_spec(self, fullname, path=None, target=None):  # noqa: D401 - API de importlib
+    def find_spec(  # noqa: D401 - API de importlib
+        self,
+        fullname: str,
+        path: Sequence[str] | None = None,
+        target: ModuleType | None = None,
+    ) -> importlib.machinery.ModuleSpec | None:
         top = fullname.partition(".")[0]
         if top not in PACKAGES:
             return None
@@ -189,7 +196,7 @@ class EngineUpdater:
                     shutil.rmtree(child, ignore_errors=True)
 
     # --------------------------------------------------------------- descarga
-    def _get_json(self, url: str) -> dict:
+    def _get_json(self, url: str) -> dict[str, Any]:
         response = requests.get(url, timeout=self.timeout, headers={"User-Agent": USER_AGENT})
         response.raise_for_status()
         data = response.json()
@@ -202,7 +209,7 @@ class EngineUpdater:
         return str((data.get("info") or {}).get("version") or "")
 
     @staticmethod
-    def _wheel_entry(data: dict) -> tuple[str, str, int]:
+    def _wheel_entry(data: dict[str, Any]) -> tuple[str, str, int]:
         for item in data.get("urls") or []:
             if not isinstance(item, dict):
                 continue

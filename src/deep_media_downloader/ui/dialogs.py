@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (
 from deep_media_downloader.core.models import (
     AUDIO_FORMATS,
     VIDEO_CONTAINERS,
+    PlaylistEntry,
     PlaylistInfo,
     human_duration,
 )
@@ -74,7 +75,7 @@ class BatchOptionsWidget(QWidget):
         )
         self._refresh(preferred_container=container)
 
-    def _refresh(self, *_args, preferred_container: str | None = None) -> None:
+    def _refresh(self, *_args: object, preferred_container: str | None = None) -> None:
         mode = self.mode
         current = preferred_container if preferred_container is not None else self.format_combo.currentData()
         self.quality_combo.clear()
@@ -110,7 +111,7 @@ def _style_dialog(dialog: QDialog, title: str) -> None:
 class PlaylistDialog(QDialog):
     """Lista los elementos de una lista/canal para elegir cuáles descargar."""
 
-    def __init__(self, playlist: PlaylistInfo, *, mode: str = "video_audio", container: str = "auto", parent=None):
+    def __init__(self, playlist: PlaylistInfo, *, mode: str = "video_audio", container: str = "auto", parent: QWidget | None = None):
         super().__init__(parent)
         self.playlist = playlist
         _style_dialog(self, "Lista de reproducción")
@@ -200,23 +201,26 @@ class PlaylistDialog(QDialog):
         for item in self._items():
             item.setHidden(bool(needle) and needle not in item.text().casefold())
 
-    def _update_count(self, *_args) -> None:
+    def _update_count(self, *_args: object) -> None:
         count = len(self.selected_entries())
         self.ok_button.setText(f"Añadir {count} a la cola")
         self.ok_button.setEnabled(count > 0)
 
-    def selected_entries(self):
-        return [
-            item.data(Qt.ItemDataRole.UserRole)
-            for item in self._items()
-            if item.checkState() == Qt.CheckState.Checked
-        ]
+    def selected_entries(self) -> list[PlaylistEntry]:
+        entries: list[PlaylistEntry] = []
+        for item in self._items():
+            if item.checkState() != Qt.CheckState.Checked:
+                continue
+            entry = item.data(Qt.ItemDataRole.UserRole)
+            if isinstance(entry, PlaylistEntry):
+                entries.append(entry)
+        return entries
 
 
 class BatchUrlDialog(QDialog):
     """Permite pegar muchas URLs (una por línea) y encolarlas juntas."""
 
-    def __init__(self, text: str = "", *, mode: str = "video_audio", container: str = "auto", parent=None):
+    def __init__(self, text: str = "", *, mode: str = "video_audio", container: str = "auto", parent: QWidget | None = None):
         super().__init__(parent)
         _style_dialog(self, "Añadir varias URLs")
         self.resize(760, 560)

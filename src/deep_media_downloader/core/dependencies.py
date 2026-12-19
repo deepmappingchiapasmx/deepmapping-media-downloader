@@ -13,7 +13,7 @@ import requests
 
 from deep_media_downloader import __version__
 from deep_media_downloader.core.config import Settings
-from deep_media_downloader.core.engine_update import version_key
+from deep_media_downloader.core.engine_update import EngineUpdater, version_key
 from deep_media_downloader.core.ffmpeg_tools import FFmpegTools
 from deep_media_downloader.core.logging_setup import get_logger
 from deep_media_downloader.core.paths import AppPaths
@@ -147,7 +147,7 @@ def deno_version(path: Path | None) -> str:
 
 
 class DependencyService:
-    def __init__(self, paths: AppPaths, tools: FFmpegTools, settings: Settings, engine_updater=None):
+    def __init__(self, paths: AppPaths, tools: FFmpegTools, settings: Settings, engine_updater: EngineUpdater | None = None):
         self.paths = paths
         self.tools = tools
         self.settings = settings
@@ -161,116 +161,6 @@ class DependencyService:
         return self._deno_cache[1]
 
     def status(self) -> SystemStatus:
-        ffmpeg_version = _first_line(self.tools.version("ffmpeg"))
-        ffprobe_version = _first_line(self.tools.version("ffprobe"))
-        dependencies_ok = bool(self.paths.ffmpeg and self.paths.ffprobe and self.tools.available)
-        return SystemStatus(
-            app_version=__version__,
-            python_version=platform.python_version(),
-            qt_version=_qt_version(),
-            pyside_version=_pyside_version(),
-            ytdlp_version=_ytdlp_version(),
-            ffmpeg_version=ffmpeg_version,
-            ffprobe_version=ffprobe_version,
-            ffmpeg_path=str(self.paths.ffmpeg or ""),
-            ffprobe_path=str(self.paths.ffprobe or ""),
-            data_dir=str(self.paths.data_dir),
-            output_dir=str(self.settings.output_dir),
-            os_name=f"{platform.system()} {platform.release()}",
-            architecture=platform.machine(),
-            frozen=bool(getattr(sys, "frozen", False)),
-            dependencies_ok=dependencies_ok,
-            deno_version=self._deno(),
-            deno_path=str(self.paths.deno or ""),
-            engine_source=(
-                "actualizado" if self.engine_updater is not None and self.engine_updater.active_version else "empaquetado"
-            ),
-            ejs_version=_ejs_version(),
-            details={
-                "executable": sys.executable,
-                "config_file": str(self.paths.config_file),
-                "database_file": str(self.paths.database_file),
-                "logs_dir": str(self.paths.logs_dir),
-                "cache_dir": str(self.paths.cache_dir),
-                "default_output_dir": str(self.paths.default_output_dir),
-            },
-        )
-
-    def diagnostics(self) -> str:
-        status = self.status()
-        lines = [
-            "DEEP MEDIA DOWNLOADER — DIAGNÓSTICO",
-            f"Aplicación: {status.app_version}",
-            f"Python: {status.python_version}",
-            f"Qt: {status.qt_version}",
-            f"PySide6: {status.pyside_version}",
-            f"yt-dlp: {status.ytdlp_version} ({status.engine_source})",
-            f"yt-dlp-ejs: {status.ejs_version}",
-            f"Deno (JavaScript para YouTube): {status.deno_version}",
-            f"Deno ruta: {status.deno_path or 'no encontrado'}",
-            f"FFmpeg: {status.ffmpeg_version}",
-            f"FFprobe: {status.ffprobe_version}",
-            f"FFmpeg ruta: {status.ffmpeg_path}",
-            f"FFprobe ruta: {status.ffprobe_path}",
-            f"Sistema: {status.os_name} ({status.architecture})",
-            f"Empaquetado: {'sí' if status.frozen else 'no'}",
-            f"Datos: {status.data_dir}",
-            f"Salida: {status.output_dir}",
-            f"Dependencias: {'OK' if status.dependencies_ok else 'INCOMPLETAS'}",
-        ]
-        return "\n".join(lines)
-
-    def check_updates(self, timeout: float = 20) -> list[UpdateInfo]:
-        results: list[UpdateInfo] = [
-            UpdateInfo(
-                name="Deep Media Downloader",
-                current=__version__,
-                latest=__version__,
-                source="Canal de actualización no configurado",
-                url="",
-                status="unknown",
-                detail="La versión instalada se muestra correctamente. No hay un canal remoto firmado configurado.",
-            )
-        ]
-        current_ytdlp = _ytdlp_version()
-        try:
-            response = requests.get(
-                "https://pypi.org/pypi/yt-dlp/json",
-                timeout=timeout,
-                headers={"User-Agent": f"DeepMediaDownloader/{__version__}"},
-            )
-            response.raise_for_status()
-            latest = str(((response.json() or {}).get("info") or {}).get("version", ""))
-            # Las etiquetas pueden llevar ceros (2026.09.26) y la versión no
-            # (2026.9.26): se comparan numéricamente, nunca como texto.
-            newer = bool(latest) and version_key(latest) > version_key(current_ytdlp)
-            results.append(
-                UpdateInfo(
-                    name="yt-dlp (motor de descargas)",
-                    current=current_ytdlp,
-                    latest=latest or "No disponible",
-                    source="PyPI oficial de yt-dlp",
-                    url="https://github.com/yt-dlp/yt-dlp/releases/latest",
-                    status="update" if newer else "current",
-                    detail=(
-                        "Hay una versión nueva: usa «Actualizar motor» en esta página."
-                        if newer
-                        else "El motor está al día."
-                    ),
-                )
-            )
-        except Exception as exc:
-            results.append(
-                UpdateInfo(
-                    name="yt-dlp (motor de descargas)",
-                    current=current_ytdlp,
-                    latest="No comprobado",
-                    source="PyPI oficial de yt-dlp",
-                    url="https://github.com/yt-dlp/yt-dlp/releases/latest",
-                    status="error",
-                    detail=f"No se pudo consultar: {exc.__class__.__name__}",
-                )
-            )
         ffmpeg_version = _first_line(self.tools.version("ffmpeg"))
         ffprobe_version = _first_line(self.tools.version("ffprobe"))
         dependencies_ok = bool(self.paths.ffmpeg and self.paths.ffprobe and self.tools.available)

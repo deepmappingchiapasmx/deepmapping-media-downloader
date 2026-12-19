@@ -414,9 +414,10 @@ class Database:
         if not row:
             return None
         try:
-            return json.loads(row["probe_json"])
+            parsed = json.loads(row["probe_json"])
         except (TypeError, ValueError):
             return None
+        return parsed if isinstance(parsed, dict) else None
 
     def library_put(self, path: str, size: int, mtime: float, probe: dict[str, Any]) -> None:
         with self._session() as connection:

@@ -19,8 +19,10 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from deep_media_downloader.core.dependencies import UpdateInfo
+from deep_media_downloader.core.dependencies import DependencyService, UpdateInfo
+from deep_media_downloader.core.engine_update import EngineUpdater
 from deep_media_downloader.ui import icons, theme
+from deep_media_downloader.ui.context import AppContext
 from deep_media_downloader.ui.widgets import (
     Badge,
     Caption,
@@ -36,7 +38,7 @@ class EngineUpdateThread(QThread):
     done = Signal(str)
     failed = Signal(str)
 
-    def __init__(self, updater, parent=None):
+    def __init__(self, updater: EngineUpdater, parent: QWidget | None = None):
         super().__init__(parent)
         self.updater = updater
 
@@ -52,7 +54,7 @@ class UpdateCheckThread(QThread):
     finished_check = Signal(object)
     failed = Signal(str)
 
-    def __init__(self, service, parent=None):
+    def __init__(self, service: DependencyService, parent: QWidget | None = None):
         super().__init__(parent)
         self.service = service
 
@@ -94,7 +96,7 @@ class InfoTile(QFrame):
 
 
 class SystemPage(QWidget):
-    def __init__(self, context, parent: QWidget | None = None):
+    def __init__(self, context: AppContext, parent: QWidget | None = None):
         super().__init__(parent)
         self.context = context
         self._update_thread: UpdateCheckThread | None = None

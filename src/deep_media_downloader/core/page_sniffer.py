@@ -175,16 +175,16 @@ def fetch_page(url: str, *, headers: dict[str, str] | None = None, timeout: floa
             logger.info("curl_cffi no pudo abrir %s: %s", redact_url(url), exc)
     import requests
 
-    with requests.get(url, headers=request_headers, timeout=(10, timeout), stream=True, allow_redirects=True) as response:
+    with requests.get(url, headers=request_headers, timeout=(10, timeout), stream=True, allow_redirects=True) as plain_response:
         chunks: list[bytes] = []
         total = 0
-        for chunk in response.iter_content(65536):
+        for chunk in plain_response.iter_content(65536):
             chunks.append(chunk)
             total += len(chunk)
             if total >= MAX_PAGE_BYTES:
                 break
-        encoding = response.encoding or "utf-8"
-        return b"".join(chunks).decode(encoding, errors="replace"), str(response.url), int(response.status_code)
+        encoding = plain_response.encoding or "utf-8"
+        return b"".join(chunks).decode(encoding, errors="replace"), str(plain_response.url), int(plain_response.status_code)
 
 
 def sniff(url: str, *, headers: dict[str, str] | None = None) -> SniffResult:

@@ -5,7 +5,7 @@ import shutil
 import threading
 import time
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from PySide6.QtCore import QObject, QThread, QTimer, Signal
 
@@ -37,6 +37,10 @@ from deep_media_downloader.core.models import DownloadOptions, MediaInfo  # noqa
 from deep_media_downloader.core.naming import build_basename
 from deep_media_downloader.core.security import redact_url
 
+if TYPE_CHECKING:
+    from deep_media_downloader.core.media_analyzer import MediaAnalyzer
+    from deep_media_downloader.core.paths import AppPaths
+
 logger = get_logger("queue")
 
 
@@ -61,11 +65,11 @@ class JobThread(QThread):
         job: Job,
         *,
         database: Database,
-        paths,
+        paths: AppPaths,
         settings: Settings,
         tools: FFmpegTools,
         shutdown_event: threading.Event,
-        analyzer=None,
+        analyzer: MediaAnalyzer | None = None,
         engine: EngineSettings | None = None,
         parent: QObject | None = None,
     ):
@@ -377,10 +381,10 @@ class QueueManager(QObject):
         self,
         *,
         database: Database,
-        paths,
+        paths: AppPaths,
         settings: Settings,
         tools: FFmpegTools,
-        analyzer=None,
+        analyzer: MediaAnalyzer | None = None,
         parent: QObject | None = None,
     ):
         super().__init__(parent)

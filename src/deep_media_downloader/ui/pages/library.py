@@ -25,6 +25,7 @@ from PySide6.QtWidgets import (
 from deep_media_downloader.core.library import LibraryItem, LibraryService
 from deep_media_downloader.core.models import codec_label, human_size
 from deep_media_downloader.ui import icons, theme
+from deep_media_downloader.ui.context import AppContext
 from deep_media_downloader.ui.widgets import (
     Badge,
     Caption,
@@ -40,7 +41,7 @@ class LibraryScanThread(QThread):
     finished_scan = Signal(object, object)
     failed = Signal(str)
 
-    def __init__(self, service: LibraryService, directory: Path, parent=None):
+    def __init__(self, service: LibraryService, directory: Path, parent: QWidget | None = None):
         super().__init__(parent)
         self.service = service
         self.directory = directory
@@ -59,7 +60,7 @@ class LibraryScanThread(QThread):
 
 
 class LibraryPage(QWidget):
-    def __init__(self, context, parent: QWidget | None = None):
+    def __init__(self, context: AppContext, parent: QWidget | None = None):
         super().__init__(parent)
         self.context = context
         self.items: list[LibraryItem] = []
@@ -151,7 +152,7 @@ class LibraryPage(QWidget):
         )
         scan_empty_button = make_button("Escanear ahora", icon_name="refresh", variant="primary")
         scan_empty_button.clicked.connect(self.scan)
-        self.empty.actions.addWidget(scan_empty_button)
+        self.empty.actions_layout.addWidget(scan_empty_button)
         self.stack.addWidget(self.empty)
         outer.addWidget(self.stack, 1)
         self.footer = Caption("")
@@ -203,8 +204,9 @@ class LibraryPage(QWidget):
         self.size_tile.set_value(human_size(total_size))
         self.video_tile.set_value(str(videos))
         self.audio_tile.set_value(str(audios))
-        if errors:
-            self._notice(f"Se indexaron {len(self.items)} archivos; {len(errors)} no se pudieron analizar.", "error")
+        error_count = len(errors) if isinstance(errors, list) else 0
+        if error_count:
+            self._notice(f"Se indexaron {len(self.items)} archivos; {error_count} no se pudieron analizar.", "error")
         elif not self.items:
             self._notice("No se encontraron archivos multimedia en la carpeta.", "info")
         else:

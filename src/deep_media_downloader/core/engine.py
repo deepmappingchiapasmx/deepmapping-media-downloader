@@ -60,7 +60,7 @@ class EngineSettings:
         return options
 
     @staticmethod
-    def apply_mode(options: dict[str, Any], *, impersonate: bool = False, headers: dict | None = None) -> dict[str, Any]:
+    def apply_mode(options: dict[str, Any], *, impersonate: bool = False, headers: dict[str, str] | None = None) -> dict[str, Any]:
         if headers:
             merged = dict(options.get("http_headers") or {})
             merged.update({str(k): str(v) for k, v in headers.items() if v})

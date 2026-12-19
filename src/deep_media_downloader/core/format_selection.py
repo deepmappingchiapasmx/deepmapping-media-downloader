@@ -281,14 +281,14 @@ def select_tracks(info: MediaInfo, options: DownloadOptions) -> TrackSelection:
             selection.native_ext = "mkv"
             selection.selector = f"{video_only.format_id}+{audio_only.format_id}/{_selector_fallback(mode, height)}"
         else:
-            combined = _best_combined(info, height)
-            if combined is None:
+            fallback = _best_combined(info, height)
+            if fallback is None:
                 raise AnalysisError("No hay una combinación de vídeo y audio disponible para este contenido.")
-            if not combined.has_audio:
+            if not fallback.has_audio:
                 raise AnalysisError("La mejor pista de vídeo no incluye audio y no se encontró una pista de audio compatible.")
-            selection.combined = combined
-            selection.native_ext = combined.ext or "mp4"
-            selection.selector = f"{combined.format_id}/{_selector_fallback(mode, height)}"
+            selection.combined = fallback
+            selection.native_ext = fallback.ext or "mp4"
+            selection.selector = f"{fallback.format_id}/{_selector_fallback(mode, height)}"
     elif mode == "video":
         video_only = info.best_video_format(height, video_only=True)
         if video_only:
@@ -296,12 +296,12 @@ def select_tracks(info: MediaInfo, options: DownloadOptions) -> TrackSelection:
             selection.native_ext = video_only.ext or "mp4"
             selection.selector = f"{video_only.format_id}/{_selector_fallback(mode, height)}"
         else:
-            combined = _best_combined(info, height)
-            if combined is None:
+            fallback = _best_combined(info, height)
+            if fallback is None:
                 raise AnalysisError("No hay una pista de vídeo disponible para este contenido.")
-            selection.combined = combined
-            selection.native_ext = combined.ext or "mp4"
-            selection.selector = f"{combined.format_id}/{_selector_fallback(mode, height)}"
+            selection.combined = fallback
+            selection.native_ext = fallback.ext or "mp4"
+            selection.selector = f"{fallback.format_id}/{_selector_fallback(mode, height)}"
             selection.warnings.append("Solo existe una pista combinada; el audio se eliminará sin recodificar el vídeo.")
     else:
         audio_only = info.best_audio_format(options.audio_bitrate)
@@ -310,12 +310,12 @@ def select_tracks(info: MediaInfo, options: DownloadOptions) -> TrackSelection:
             selection.native_ext = audio_only.ext or "m4a"
             selection.selector = f"{audio_only.format_id}/bestaudio/best"
         else:
-            combined = _best_combined(info, None)
-            if combined is None or not combined.has_audio:
+            fallback = _best_combined(info, None)
+            if fallback is None or not fallback.has_audio:
                 raise AnalysisError("No hay una pista de audio disponible para este contenido.")
-            selection.combined = combined
-            selection.native_ext = combined.ext or "mp4"
-            selection.selector = f"{combined.format_id}/best"
+            selection.combined = fallback
+            selection.native_ext = fallback.ext or "mp4"
+            selection.selector = f"{fallback.format_id}/best"
             selection.warnings.append("El audio se extraerá de la pista combinada sin recodificar cuando sea posible.")
 
     if options.container == "auto":
